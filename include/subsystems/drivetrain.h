@@ -16,18 +16,19 @@
  */
 class Drivetrain : public Subsystem {
  private:
-  pros::MotorGroup leftMotors;
-  pros::MotorGroup rightMotors;
   pros::Imu imu;
   pros::Rotation lateralRot;
 
   Odom odom;
   PFLocalization pfLoc;
+  bool useParticleFilter = CONFIG::USE_PARTICLE_FILTER;
 
   CONFIG::MotionControllerSettings lateralSettings;
   CONFIG::MotionControllerSettings angularSettings;
 
  public:
+  pros::MotorGroup leftMotors;
+  pros::MotorGroup rightMotors;
   Drivetrain(std::initializer_list<std::int8_t> left_ports,
              std::initializer_list<std::int8_t> right_ports, int imu_port,
              int lateral_rot_port, CONFIG::MotionControllerSettings lateral,
@@ -57,6 +58,12 @@ class Drivetrain : public Subsystem {
   void resetSensors();
   void setStartPose(double x, double y, double theta);
   void initializeLocalization(float x, float y);
+
+  /**
+   * @brief Full reset: sensors, odom pods, odom state, and particle filter.
+   * Call at the start of autonomous() to guarantee a clean slate.
+   */
+  void resetAll(double x, double y, double theta);
 
   // ── Teleop command factories ──
 

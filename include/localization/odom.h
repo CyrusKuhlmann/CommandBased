@@ -66,6 +66,12 @@ class Odom : public IRobotState {
 
   void manual_set_xy_theta(double x_inches, double y_inches, double theta_deg);
 
+  /**
+   * @brief Full reset of all odometry state.
+   * Call after sensor tare + before setting a new start pose.
+   */
+  void reset(double x_inches, double y_inches, double theta_deg);
+
  private:
   double angle_to_heading_impl(double target_degrees,
                                double current_theta) const;

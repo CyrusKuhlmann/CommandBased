@@ -4,12 +4,14 @@
 #include <cmath>
 
 MoveToPoint::MoveToPoint(Drivetrain* drivetrain, float x, float y,
-                         MoveToPointParams params, int timeout_ms)
+                         MoveToPointParams params, int turnTimeout_ms,
+                         int driveTimeout_ms)
     : m_drivetrain(drivetrain),
       m_targetX(x),
       m_targetY(y),
       m_params(params),
-      m_timeout(timeout_ms),
+      m_turnTimeoutParam(turnTimeout_ms),
+      m_driveTimeoutParam(driveTimeout_ms),
       m_turnPID(drivetrain->getAngularSettings().kP,
                 drivetrain->getAngularSettings().kI,
                 drivetrain->getAngularSettings().kD,
@@ -39,8 +41,12 @@ void MoveToPoint::initialize() {
   m_phase = Phase::TURNING;
   m_startTime = pros::millis();
   m_turnStartTime = pros::millis();
-  m_turnTimeout = m_timeout * 0.3f;
-  m_driveTimeout = m_timeout * 0.7f;
+  m_turnTimeout = m_turnTimeoutParam;
+  m_driveTimeout = m_driveTimeoutParam;
+
+  // Resolve turn speed: use dedicated turnMaxSpeed if set, otherwise maxSpeed
+  m_effectiveTurnMaxSpeed =
+      m_params.turnMaxSpeed > 0 ? m_params.turnMaxSpeed : m_params.maxSpeed;
 
   m_turnPID.reset();
   m_turnSmallExit.reset();
@@ -69,7 +75,7 @@ void MoveToPoint::execute() {
     output =
         slew(output, m_prevTurnOutput, m_drivetrain->getAngularSettings().slew);
     m_prevTurnOutput = output;
-    output = clampValue(output, -m_params.maxSpeed, m_params.maxSpeed);
+    output = clampValue(output, -m_effectiveTurnMaxSpeed, m_effectiveTurnMaxSpeed);
 
     if (m_params.minSpeed != 0 && std::abs(output) < m_params.minSpeed &&
         std::abs(error) > 0.5f) {
@@ -86,9 +92,14 @@ void MoveToPoint::execute() {
     if (m_turnTimeout > 0 &&
         ((int)pros::millis() - m_turnStartTime) > m_turnTimeout)
       turnDone = true;
-    float earlyExit = m_params.earlyExitRange > 0 ? 5.0f : 0;
-    if (earlyExit > 0 && std::abs(error) < earlyExit) turnDone = true;
-    if (m_turnSmallExit.getExit() || m_turnLargeExit.getExit()) turnDone = true;
+    // Match TurnToHeading exit logic: use earlyExitRange when minSpeed != 0,
+    // otherwise use small/large exit conditions
+    if (m_params.minSpeed != 0 && m_params.earlyExitRange > 0) {
+      if (std::abs(error) < m_params.earlyExitRange) turnDone = true;
+    } else if (m_params.minSpeed == 0 &&
+               (m_turnSmallExit.getExit() || m_turnLargeExit.getExit())) {
+      turnDone = true;
+    }
 
     if (turnDone) {
       beginDrivingPhase();
@@ -133,7 +144,8 @@ void MoveToPoint::execute() {
 
 bool MoveToPoint::isFinished() {
   // Overall timeout
-  if (m_timeout > 0 && ((int)pros::millis() - m_startTime) > m_timeout)
+  int totalTimeout = m_turnTimeoutParam + m_driveTimeoutParam;
+  if (totalTimeout > 0 && ((int)pros::millis() - m_startTime) > totalTimeout)
     return true;
 
   if (m_phase == Phase::TURNING) return false;

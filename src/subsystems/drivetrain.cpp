@@ -18,8 +18,10 @@ void Drivetrain::periodic() {
   // Update odometry every scheduler tick (10ms)
   odom.update();
 
-  // Update particle filter
-  pfLoc.update();
+  // Update particle filter only if enabled
+  if (useParticleFilter) {
+    pfLoc.update();
+  }
 }
 
 // ── Motor control ──
@@ -42,17 +44,20 @@ void Drivetrain::setBrakeMode(pros::motor_brake_mode_e mode) {
 // ── State access ──
 
 Eigen::Matrix<double, 2, 1> Drivetrain::getPosition() {
-  return pfLoc.get_xy_inches();
+  return useParticleFilter ? pfLoc.get_xy_inches() : odom.get_xy_inches();
 }
 
 double Drivetrain::getHeading() { return odom.get_theta_degrees(); }
 
 Pose Drivetrain::getPose() {
-  auto xy = pfLoc.get_xy_inches();
+  auto xy = getPosition();
   return Pose(xy(0), xy(1), odom.get_theta_degrees());
 }
 
-IRobotState& Drivetrain::getState() { return pfLoc; }
+IRobotState& Drivetrain::getState() {
+  if (useParticleFilter) return pfLoc;
+  return odom;
+}
 
 const CONFIG::MotionControllerSettings& Drivetrain::getLateralSettings() const {
   return lateralSettings;
@@ -65,8 +70,8 @@ const CONFIG::MotionControllerSettings& Drivetrain::getAngularSettings() const {
 // ── Initialization ──
 
 void Drivetrain::resetSensors() {
-  leftMotors.tare_position();
-  rightMotors.tare_position();
+  leftMotors.tare_position_all();
+  rightMotors.tare_position_all();
   lateralRot.reset_position();
   imu.reset(true);
 }
@@ -76,7 +81,20 @@ void Drivetrain::setStartPose(double x, double y, double theta) {
 }
 
 void Drivetrain::initializeLocalization(float x, float y) {
-  pfLoc.initialize(x, y);
+  if (useParticleFilter) {
+    pfLoc.initialize(x, y);
+  }
+}
+
+void Drivetrain::resetAll(double x, double y, double theta) {
+  // 1. Tare hardware sensors
+  resetSensors();
+  // 2. Reset odom pods + all odom state (must come AFTER sensor tare)
+  odom.reset(x, y, theta);
+  // 3. Re-seed particle filter around the new start pose
+  if (useParticleFilter) {
+    pfLoc.initialize(static_cast<float>(x), static_cast<float>(y));
+  }
 }
 
 // ── Teleop command factories ──

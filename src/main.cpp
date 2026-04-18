@@ -24,6 +24,33 @@ Command* autonCommand = nullptr;
 }
 
 /**
+ * @brief Screen update loop — prints x, y, theta to the LCD at ~10 Hz.
+ *
+ * Uses odom or particle-filter position depending on CONFIG::USE_PARTICLE_FILTER.
+ */
+[[noreturn]] void screen_update_loop() {
+  while (true) {
+    auto start_time = pros::millis();
+
+    auto pos = drivetrain->getPosition();
+    double theta = drivetrain->getHeading();
+
+    pros::lcd::print(0, "X: %.2f", pos(0));
+    pros::lcd::print(1, "Y: %.2f", pos(1));
+    pros::lcd::print(2, "Theta: %.2f", theta);
+    pros::lcd::print(3, "Loc: %s",
+                     CONFIG::USE_PARTICLE_FILTER ? "Particle Filter" : "Odom");
+    // print raw motor encoder values for debugging
+    auto left_positions = drivetrain->leftMotors.get_position_all();
+    auto right_positions = drivetrain->rightMotors.get_position_all();
+    pros::lcd::print(4, "Left encoders: %.2f, %.2f, %.2f", left_positions[0], left_positions[1], left_positions[2]);
+    pros::lcd::print(5, "Right encoders: %.2f, %.2f, %.2f", right_positions[0], right_positions[1], right_positions[2]);
+
+    pros::c::task_delay_until(&start_time, 100);
+  }
+}
+
+/**
  * Runs initialization code. This occurs as soon as the program is started.
  */
 void initialize() {
@@ -37,6 +64,9 @@ void initialize() {
 
   // Start the command scheduler task
   pros::Task commandSchedulerTask(update_loop, "command scheduler");
+
+  // Start the screen update task
+  pros::Task screenUpdateTask(screen_update_loop, "screen updater");
 }
 
 /**
@@ -54,8 +84,21 @@ void competition_initialize() {}
  * Runs the user autonomous code.
  */
 void autonomous() {
-  autonCommand = buildAutonCommand(selectedAuton, drivetrain, intake,
-                                   matchLoadLever, wingLever, hoodLever);
+  // ── Clean slate ──
+  // Cancel everything from a previous run (or opcontrol)
+  CommandScheduler::cancelAll();
+
+  // Free the previous auton tree if it exists
+  if (autonCommand) {
+    delete autonCommand;
+    autonCommand = nullptr;
+  }
+
+  // Full sensor + odom + particle-filter reset to the configured start pose
+  drivetrain->resetAll(CONFIG::START_X, CONFIG::START_Y, CONFIG::START_THETA);
+
+  // Build and schedule the selected autonomous routine
+  autonCommand = buildAutonCommand(selectedAuton, drivetrain, intake, matchLoadLever, wingLever, hoodLever);
   CommandScheduler::schedule(autonCommand);
 }
 
@@ -63,7 +106,14 @@ void autonomous() {
  * Runs the operator control code.
  */
 void opcontrol() {
-  if (autonCommand) autonCommand->cancel();
+  // Cancel any running autonomous commands
+  CommandScheduler::cancelAll();
+
+  if (autonCommand) {
+    delete autonCommand;
+    autonCommand = nullptr;
+  }
+
   // Schedule tank drive as the default for teleop
   CommandScheduler::schedule(drivetrain->tank(primary));
 }

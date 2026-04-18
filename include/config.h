@@ -29,10 +29,9 @@ constexpr int TOP_ROLLER_PORT = 20;
 //  Sensor Ports
 // ═══════════════════════════════════════════════════════════════════
 constexpr int IMU_PORT = 16;
-constexpr int FORWARD_ROTATION_PORT = 18;
-constexpr int LATERAL_ROTATION_PORT = -15;
-constexpr int LEFT_DISTANCE_PORT = 5;
-constexpr int RIGHT_DISTANCE_PORT = 6;
+constexpr int LATERAL_ROTATION_PORT = 6;
+constexpr int LEFT_DISTANCE_PORT = 7;
+constexpr int RIGHT_DISTANCE_PORT = 15;
 
 // ═══════════════════════════════════════════════════════════════════
 //  Pneumatic Ports (ADI)
@@ -47,7 +46,7 @@ constexpr char HOOD_PORT = 'G';
 // ═══════════════════════════════════════════════════════════════════
 constexpr double TRACK_WIDTH = 11.67;  // inches between wheel centers
 constexpr double TRACKING_WHEEL_DIAMETER = 1.9965;              // inches
-constexpr double DRIVETRAIN_WHEEL_DIAMETER = 3.93;              // inches
+constexpr double DRIVETRAIN_WHEEL_DIAMETER = 4.13;              // inches
 constexpr double DRIVETRAIN_EXTERNAL_GEAR_RATIO = 36.0 / 48.0;  // motor:wheel
 
 // ═══════════════════════════════════════════════════════════════════
@@ -76,41 +75,48 @@ struct MotionControllerSettings {
 };
 
 inline constexpr MotionControllerSettings LATERAL_SETTINGS = {
-    .kP = 7.25f,
+    .kP = 7.8f,
     .kI = 0.005f,
     .kD = 2.0f,
     .windupRange = 3.0f,
     .smallError = 0.5f,
-    .smallErrorTimeout = 100,
-    .largeError = 2.0f,
-    .largeErrorTimeout = 300,
-    .slew = 8,
+    .smallErrorTimeout = 50,
+    .largeError = 1.25f,
+    .largeErrorTimeout = 100,
+    .slew = 0,
 };
 
 inline constexpr MotionControllerSettings ANGULAR_SETTINGS = {
-    .kP = 2.5f,
-    .kI = 0.0f,
-    .kD = 18.0f,
+    .kP = 2.91f,
+    .kI = 0.0023f,
+    .kD = 19.0f,
     .windupRange = 3.0f,
     .smallError = 0.5f,
-    .smallErrorTimeout = 100,
-    .largeError = 2.0f,
-    .largeErrorTimeout = 300,
+    .smallErrorTimeout = 50,
+    .largeError = 1.25f,
+    .largeErrorTimeout = 100,
     .slew = 0,
 };
 
 // ═══════════════════════════════════════════════════════════════════
+//  Localization Mode
+// ═══════════════════════════════════════════════════════════════════
+constexpr bool USE_PARTICLE_FILTER = true;
+
+// ═══════════════════════════════════════════════════════════════════
 //  Particle Filter
 // ═══════════════════════════════════════════════════════════════════
-constexpr int PF_NUM_PARTICLES = 300;
+constexpr int PF_NUM_PARTICLES = 600;
 constexpr float PF_INITIAL_SPREAD = 5.0f;
-constexpr int PF_UPDATE_INTERVAL_MS = 10;
+constexpr float PF_MIN_DISTANCE_UPDATE = 2.0f;       // inches moved before sensor update
+constexpr uint32_t PF_MAX_UPDATE_INTERVAL_MS = 1500;  // max ms between forced updates
+constexpr float PF_MIN_HEADING_CHANGE_DEG = 10.0f;    // degrees rotated before forced sensor update
 
 // ═══════════════════════════════════════════════════════════════════
 //  Starting Position
 // ═══════════════════════════════════════════════════════════════════
-constexpr double START_X = 15.0;
-constexpr double START_Y = -45.0;
+constexpr double START_X = 15.5;
+constexpr double START_Y = -47.25;
 constexpr double START_THETA = 90.0;
 
 // ═══════════════════════════════════════════════════════════════════

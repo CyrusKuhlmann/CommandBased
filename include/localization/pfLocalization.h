@@ -26,6 +26,16 @@ class PFLocalization : public IRobotState {
   Eigen::Matrix<double, 2, 1> prev_odom_xy =
       Eigen::Matrix<double, 2, 1>::Zero();
 
+  // Throttling state (Echo pattern): only run the expensive sensor update +
+  // resample when the robot has moved enough, rotated enough, or enough time
+  // has elapsed.
+  float distance_since_update = 0.0f;
+  float heading_at_last_update = 0.0f;
+  uint32_t last_sensor_update_ms = 0;
+
+  // Cached estimate for thread-safe reads from the screen task.
+  Eigen::Vector2f cached_estimate = Eigen::Vector2f::Zero();
+
  public:
   PFLocalization(Odom& odom_ref);
 

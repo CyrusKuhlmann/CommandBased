@@ -62,9 +62,23 @@ void Odom::manual_set_xy_theta(double x_inches, double y_inches,
                                double theta_deg) {
   xy(0, 0) = x_inches;
   xy(1, 0) = y_inches;
+  prev_xy = xy;  // sync prev_xy to prevent a delta spike
   theta_offset = theta_deg - imu.get_rotation() * CONFIG::IMU_CORRECTION_FACTOR;
   theta_degrees = theta_deg;
   prev_theta_degrees = theta_deg;
+  delta_theta_degrees = 0.0;
+  average_theta_degrees = theta_deg;
+}
+
+void Odom::reset(double x_inches, double y_inches, double theta_deg) {
+  // Reset pods so they don't compute a huge delta after sensor tare
+  forward_pod.reset();
+  lateral_pod.reset();
+
+  // Reset all odom state
+  delta_theta_degrees = 0.0;
+  average_theta_degrees = theta_deg;
+  manual_set_xy_theta(x_inches, y_inches, theta_deg);
 }
 
 double Odom::angle_to_heading_impl(double target_degrees,

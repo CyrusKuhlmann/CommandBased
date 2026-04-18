@@ -15,6 +15,7 @@ struct MoveToPointParams {
   float maxSpeed = 100;
   float minSpeed = 0;
   float earlyExitRange = 0;
+  float turnMaxSpeed = 0;  // 0 = use maxSpeed for turning too
 };
 
 /**
@@ -28,7 +29,8 @@ struct MoveToPointParams {
 class MoveToPoint : public Command {
  public:
   MoveToPoint(Drivetrain* drivetrain, float x, float y,
-              MoveToPointParams params = {}, int timeout_ms = 5000);
+              MoveToPointParams params = {}, int turnTimeout_ms = 2000,
+              int driveTimeout_ms = 3000);
 
   void initialize() override;
   void execute() override;
@@ -42,7 +44,8 @@ class MoveToPoint : public Command {
   Drivetrain* m_drivetrain;
   float m_targetX, m_targetY;
   MoveToPointParams m_params;
-  int m_timeout;
+  int m_turnTimeoutParam;
+  int m_driveTimeoutParam;
 
   Phase m_phase = Phase::TURNING;
   float m_targetHeading = 0;
@@ -52,6 +55,7 @@ class MoveToPoint : public Command {
   ExitCondition m_turnSmallExit;
   ExitCondition m_turnLargeExit;
   float m_prevTurnOutput = 0;
+  float m_effectiveTurnMaxSpeed = 100;
 
   // PIDs for driving phase
   PID m_lateralPID;

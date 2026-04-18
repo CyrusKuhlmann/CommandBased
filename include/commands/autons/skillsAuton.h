@@ -61,21 +61,21 @@ inline Command* makeSkillsAuton(Drivetrain* drivetrain, Intake* intake,
   return new Sequence({
       // Phase 1: Score first triball
       new MoveToPoint(drivetrain, 9, -33.5, {.forwards = true, .maxSpeed = 50},
-                      4000),
+                      1500, 2500),
       new TurnToHeading(drivetrain, 45, {.maxSpeed = 50}, 2000),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
       // Wiggle approximated as driveTime + small turn moves
       new DriveStraight(drivetrain, 22, {.forwards = true, .maxSpeed = 45},
                         3000),
 
       // Reverse to second position
       new MoveToPoint(drivetrain, 25.5, -25.25,
-                      {.forwards = false, .maxSpeed = 60}, 2000),
+                      {.forwards = false, .maxSpeed = 60}, 800, 1200),
       new TurnToHeading(drivetrain, -43, {.maxSpeed = 50}, 2000),
       new MoveToPoint(drivetrain, 13.25, -12.5,
                       {.forwards = true, .maxSpeed = 50, .earlyExitRange = 1.5},
-                      2000),
-      intake->scoreCommand(ScoringMode::SCORE_LOW),
+                      800, 1200),
+      intake->startScoringCommand(ScoringMode::SCORE_LOW),
       new DriveStraight(drivetrain, 5, {.forwards = true, .maxSpeed = 15},
                         2000),
       new WaitCommand(3000 * units::millisecond),
@@ -94,7 +94,7 @@ inline Command* makeSkillsAuton(Drivetrain* drivetrain, Intake* intake,
       // Match load lever extend + drive to wall
       matchLoadLever->extendCommand(),
       new MoveToPoint(drivetrain, 47, -45.5, {.forwards = true, .maxSpeed = 40},
-                      6000),
+                      2000, 4000),
       new DriveStraight(drivetrain, 7.5, {.forwards = true, .maxSpeed = 20},
                         1500),
 
@@ -107,22 +107,22 @@ inline Command* makeSkillsAuton(Drivetrain* drivetrain, Intake* intake,
 
       // Score high
       hoodLever->extendCommand(),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
       new WaitCommand(3000 * units::millisecond),
 
       // Reset for next cycle
       hoodLever->retractCommand(),
       matchLoadLever->extendCommand(),
       new MoveToPoint(drivetrain, 47, 48, {.forwards = true, .maxSpeed = 40},
-                      2000),
+                      800, 1200),
       new DriveStraight(drivetrain, 7.5, {.forwards = true, .maxSpeed = 20},
                         1500),
 
       // Back up and score again
       new MoveToPoint(drivetrain, 47, 23, {.forwards = false, .maxSpeed = 40},
-                      2000),
+                      800, 1200),
       hoodLever->extendCommand(),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
       new WaitCommand(3000 * units::millisecond),
       matchLoadLever->retractCommand(),
 
@@ -132,22 +132,22 @@ inline Command* makeSkillsAuton(Drivetrain* drivetrain, Intake* intake,
 
       // Drive to far side
       new MoveToPoint(drivetrain, -47, 23, {.forwards = false, .maxSpeed = 40},
-                      2000),
+                      800, 1200),
 
       // Score on far side
       matchLoadLever->extendCommand(),
       hoodLever->retractCommand(),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
       new MoveToPoint(drivetrain, -47, 45, {.forwards = true, .maxSpeed = 40},
-                      2000),
+                      800, 1200),
       new DriveStraight(drivetrain, 7.5, {.forwards = true, .maxSpeed = 20},
                         1500),
 
       // Final back up + score
       new MoveToPoint(drivetrain, -47, 23, {.forwards = false, .maxSpeed = 40},
-                      2000),
+                      800, 1200),
       hoodLever->extendCommand(),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
       new WaitCommand(3000 * units::millisecond),
   });
 }

@@ -30,45 +30,60 @@ inline Command* makeRightAuton(Drivetrain* drivetrain, Intake* intake,
                                Levers* matchLoadLever, Levers* wingLever,
                                Levers* hoodLever) {
   return new Sequence({
-      // Hood retract + Wings extend (instant, no subsystem requirement)
-      hoodLever->retractCommand(),
-      wingLever->extendCommand(),
 
-      // Drive to first position
-      new MoveToPoint(drivetrain, 44, -45, {.forwards = true, .maxSpeed = 55},
-                      3000),
+    // Hood retract + Wings extend (instant, no subsystem requirement)
+    hoodLever->retractCommand(),
+    wingLever->extendCommand(),
 
-      // Extend hood
+    // Drive to first position
+    new MoveToPoint(drivetrain, 49, -47.25, {.forwards = true, .maxSpeed = 80},
+                    1500, 2500),
+
+    // Extend hood
       hoodLever->extendCommand(),
 
       // Drive backward
-      new MoveToPoint(drivetrain, 43, -30, {.forwards = false, .maxSpeed = 55},
-                      6000),
+      new MoveToPoint(drivetrain, 49, -30, {.forwards = false, .maxSpeed = 65},
+                      1200, 4000),
 
       // Run drivetrain backward + score sequence
       new DriveTime(drivetrain, 300, -40),
-      intake->scoreCommand(ScoringMode::SCORE_LOW),
+      intake->startScoringCommand(ScoringMode::SCORE_LOW),
       new WaitCommand(300 * units::millisecond),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
       new WaitCommand(1000 * units::millisecond),
       intake->stopCommand(),
 
+      new InstantCommand([drivetrain] {
+        pros::lcd::print(0, "X: %.2f", drivetrain->getPosition()(0));
+        pros::lcd::print(1, "Y: %.2f", drivetrain->getPosition()(1));
+        pros::lcd::print(2, "Theta: %.2f", drivetrain->getHeading());
+      }, {}),
+
       // Move to scoring position
-      new MoveToPoint(drivetrain, 48, -49, {.forwards = true, .maxSpeed = 55},
-                      1500),
+      new DriveStraight(drivetrain, 22.5, {.forwards = true, .maxSpeed = 65},
+                        2000),
+
+      new InstantCommand([drivetrain] {
+        pros::lcd::print(4, "X: %.2f", drivetrain->getPosition()(0));
+        pros::lcd::print(5, "Y: %.2f", drivetrain->getPosition()(1));
+        pros::lcd::print(6, "Theta: %.2f", drivetrain->getHeading());
+      }, {}),
+
+
 
       // Retract hood
       hoodLever->retractCommand(),
+      intake->startScoringCommand(ScoringMode::SCORE_HIGH),
 
+      new TurnToHeading(drivetrain, -45, {.maxSpeed = 75}, 800),
       // Turn and drive to goal
-      new TurnToHeading(drivetrain, -45, {.maxSpeed = 50}, 1500),
-      intake->scoreCommand(ScoringMode::SCORE_HIGH),
-      new MoveToPoint(drivetrain, 8.5, -16, {.forwards = true, .maxSpeed = 55},
-                      2000),
+      new MoveToPoint(drivetrain, 16, -15, {.forwards = true, .maxSpeed = 50},
+                      300, 2000),
 
       // Wait then score low
-      new WaitCommand(425 * units::millisecond),
-      intake->scoreCommand(ScoringMode::SCORE_LOW),
+      new WaitCommand(50 * units::millisecond),
+      intake->startScoringCommand(ScoringMode::SCORE_LOW),
       new WaitCommand(3000 * units::millisecond),
   });
 }

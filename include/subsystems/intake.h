@@ -42,8 +42,17 @@ class Intake : public Subsystem {
 
   /**
    * @brief RunCommand that continuously drives the rollers in the given mode.
+   * Use in teleop where it runs until interrupted by another command.
    */
   RunCommand* scoreCommand(ScoringMode mode);
+
+  /**
+   * @brief InstantCommand that sets the rollers to the given mode once and
+   * finishes immediately.  Motors keep running at the set speed.
+   * Use inside Sequences where the command must finish so the Sequence can
+   * advance.
+   */
+  InstantCommand* startScoringCommand(ScoringMode mode);
 
   /**
    * @brief RunCommand that moves all rollers at a signed percentage [-1, 1].

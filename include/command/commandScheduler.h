@@ -193,6 +193,22 @@ class CommandScheduler {
       }
     }
   }
+
+  /**
+   * @brief Cancel all currently scheduled commands and clear pending queues.
+   * Call at the start of autonomous() to ensure a clean slate.
+   */
+  static void cancelAll() {
+    CommandScheduler& instance = getInstance();
+
+    for (auto* cmd : instance.scheduledCommands) {
+      cmd->end(true);
+    }
+    instance.scheduledCommands.clear();
+    instance.requirements.clear();
+    instance.toSchedule.clear();
+    instance.toCancel.clear();
+  }
 };
 
 inline void Command::schedule() { CommandScheduler::schedule(this); }

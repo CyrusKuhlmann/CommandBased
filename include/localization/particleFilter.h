@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <random>
 #include <vector>
 
@@ -25,6 +26,8 @@ class ParticleFilter {
   float sigma_sensor = 1.0f;
   static constexpr float FIELD_WIDTH = 144.0f;
   static constexpr float FIELD_HEIGHT = 144.0f;
+  static constexpr float FIELD_HALF_W = FIELD_WIDTH / 2.0f;
+  static constexpr float FIELD_HALF_H = FIELD_HEIGHT / 2.0f;
 
   explicit ParticleFilter(int num_particles);
 
@@ -42,11 +45,15 @@ class ParticleFilter {
  private:
   int N;
   std::vector<Particle> particles;
-  std::default_random_engine generator;
+  std::vector<Particle> old_particles;  // reuse buffer for resampling
+  Eigen::Vector2f cached_estimate = Eigen::Vector2f::Zero();
+  std::ranlux24_base generator;
 
+  static float cheap_norm_pdf(float x);
   float compute_likelihood(float predicted, float actual);
   void update_particle(Particle& particle, float left_dist_inches,
                        float right_dist_inches, float heading_rad);
   float raycast(const Eigen::Vector2f& position, float angle_rad);
-  Eigen::Vector2f estimate_impl() const;
+  static bool out_of_field(const Eigen::Vector2f& pos);
+  void recompute_estimate();
 };

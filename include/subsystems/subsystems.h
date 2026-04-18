@@ -3,11 +3,17 @@
 #include "api.h"
 #include "command/commandController.h"
 #include "command/commandScheduler.h"
+#include "command/parallelRaceGroup.h"
 #include "command/runCommand.h"
+#include "command/sequence.h"
+#include "command/waitCommand.h"
 #include "config.h"
 #include "subsystems/drivetrain.h"
 #include "subsystems/intake.h"
 #include "subsystems/levers.h"
+#include "units/units.hpp"
+
+using namespace units;
 
 // ═══════════════════════════════════════════════════════════════════
 //  Global subsystem pointers (created in subsystemInit)
@@ -83,13 +89,29 @@ inline void initializeController(CommandController& primary) {
   // Note: drivetrain default (tank) is registered via registerSubsystem above
   // but we can re-schedule tank on teleop start via opcontrol() if desired.
 
-  // Intake: R2 = intake (high goal), R1 = outtake (low goal)
+  // Intake: R2 = intake (high goal), R1 = outtake (low goal), L1 = middle
+  // onTrue keeps the intake running in that mode until another mode is activated
   primary.getTrigger(pros::E_CONTROLLER_DIGITAL_R2)
-      ->whileTrue(intake->scoreCommand(ScoringMode::SCORE_HIGH));
-  primary.getTrigger(pros::E_CONTROLLER_DIGITAL_R1)
-      ->whileTrue(intake->scoreCommand(ScoringMode::SCORE_LOW));
+      ->onTrue(new Sequence ({
+        hoodLever->retractCommand(),
+        intake->scoreCommand(ScoringMode::SCORE_HIGH)
+      }));
   primary.getTrigger(pros::E_CONTROLLER_DIGITAL_L1)
-      ->whileTrue(intake->scoreCommand(ScoringMode::SCORE_MIDDLE));
+      ->onTrue(intake->scoreCommand(ScoringMode::SCORE_LOW));
+  primary.getTrigger(pros::E_CONTROLLER_DIGITAL_R1)
+      ->onTrue(new Sequence ({
+        hoodLever->retractCommand(),
+        intake->scoreCommand(ScoringMode::SCORE_LOW)->withTimeout(300_ms),
+        intake->scoreCommand(ScoringMode::SCORE_MIDDLE),
+    }));
+  primary.getTrigger(pros::E_CONTROLLER_DIGITAL_B)
+      ->onTrue(intake->pctCommand(0.0));
+  primary.getTrigger(pros::E_CONTROLLER_DIGITAL_L2)
+      ->onTrue(new Sequence({
+          hoodLever->extendCommand(),
+          intake->scoreCommand(ScoringMode::SCORE_LOW)->withTimeout(300_ms),
+          intake->scoreCommand(ScoringMode::SCORE_HIGH)
+      }));
 
   // Levers: toggles on button press
   primary.getTrigger(pros::E_CONTROLLER_DIGITAL_UP)

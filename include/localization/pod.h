@@ -29,6 +29,17 @@ class OdomPod {
   double get_correction_delta_inches();
 
   /**
+   * @brief Reset all accumulated pod state to zero.
+   * Must be called whenever sensors are tared to keep pod in sync.
+   */
+  void reset() {
+    prev_raw_inches = 0.0;
+    raw_inches = 0.0;
+    prev_correction_inches = 0.0;
+    correction_inches = 0.0;
+  }
+
+  /**
    * @brief Update pod state from a sensor reading.
    * @param sensor_centidegrees Raw rotation sensor value in centidegrees
    * @param delta_theta_radians Change in robot heading since last update

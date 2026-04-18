@@ -2,6 +2,7 @@
 
 #include "command/command.h"
 #include "commands/autons/autons.h"
+#include "commands/autons/leftAuton.h"
 #include "commands/autons/rightAuton.h"
 #include "commands/autons/skillsAuton.h"
 #include "commands/drive/followPath.h"
@@ -30,20 +31,23 @@ inline Command* buildAutonCommand(Auton selection, Drivetrain* drivetrain,
                              hoodLever);
 
     case Auton::TEST: {
-      static PurePursuitController testPP(CONFIG::TRACK_WIDTH);
-      static CatmullRomPath testPath({
+      // Avoid static — a second call would reuse mutated state
+      auto* testPP = new PurePursuitController(CONFIG::TRACK_WIDTH);
+      auto* testPath = new CatmullRomPath({
           {9, -45, 90},
           {30, -45, 90},
           {45, -30, 0},
           {45, -10, 0},
       });
-      return new FollowPath(drivetrain, testPath, testPP,
+      return new FollowPath(drivetrain, *testPath, *testPP,
                             PursuitPreset::BALANCED);
     }
 
     case Auton::LEFT:
+      return makeLeftAuton(drivetrain, intake, matchLoadLever, wingLever,
+                           hoodLever);
+
     default:
-      // LEFT auton not yet fully defined — fall through to a no-op
       return new InstantCommand([] {}, {});
   }
 }

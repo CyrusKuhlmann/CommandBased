@@ -15,21 +15,21 @@ void Intake::periodic() {
 void Intake::scoreHighGoal() {
   bottomRoller.move(-speed);
   middleRoller.move(-speed);
-  topRoller.move(speed);
+  topRoller.move(-speed);
 }
 
 // Middle goal: bottom CCW, middle CCW, top CCW
 void Intake::scoreMiddleGoal() {
   bottomRoller.move(-speed);
   middleRoller.move(-speed);
-  topRoller.move(-speed);
+  topRoller.move(speed);
 }
 
 // Low goal: bottom CW, middle CW, top CCW
 void Intake::scoreLowGoal() {
   bottomRoller.move(speed);
   middleRoller.move(speed);
-  topRoller.move(-speed);
+  topRoller.move(speed);
 }
 
 void Intake::stop() {
@@ -42,6 +42,24 @@ void Intake::setSpeed(int newSpeed) { speed = newSpeed; }
 
 RunCommand* Intake::scoreCommand(ScoringMode mode) {
   return new RunCommand(
+      [this, mode]() {
+        switch (mode) {
+          case ScoringMode::SCORE_HIGH:
+            scoreHighGoal();
+            break;
+          case ScoringMode::SCORE_MIDDLE:
+            scoreMiddleGoal();
+            break;
+          case ScoringMode::SCORE_LOW:
+            scoreLowGoal();
+            break;
+        }
+      },
+      {this});
+}
+
+InstantCommand* Intake::startScoringCommand(ScoringMode mode) {
+  return new InstantCommand(
       [this, mode]() {
         switch (mode) {
           case ScoringMode::SCORE_HIGH:
